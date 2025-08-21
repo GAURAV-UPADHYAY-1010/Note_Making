@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteCraft - Your Personal Note Taking App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            min-height: 90vh;
+            display: flex;
+            backdrop-filter: blur(10px);
+        }
+
+        .sidebar {
+            width: 320px;
+            background: linear-gradient(180deg, #2d3748 0%, #4a5568 100%);
+            color: white;
+            padding: 30px 20px;
+            overflow-y: auto;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            text-align: center;
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .search-container {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 40px 12px 15px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 14px;
+            backdrop-filter: blur(5px);
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .folder-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #ffd700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .folder-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            position: relative;
+        }
+
+        .folder-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(5px);
+        }
+
+        .folder-item.active {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .folder-item.subfolder {
+            margin-left: 20px;
+            padding-left: 10px;
+            border-left: 2px solid rgba(255, 255, 255, 0.2);
+            font-size: 14px;
+        }
+
+        .folder-toggle {
+            width: 20px;
+            height: 20px;
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .folder-toggle:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .folder-toggle.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .folder-icon {
+            font-size: 18px;
+        }
+
+        .folder-name {
+            flex: 1;
+        }
+
+        .folder-actions {
+            display: flex;
+            gap: 5px;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .folder-item:hover .folder-actions {
+            opacity: 1;
+        }
+
+        .folder-add-sub, .folder-delete {
+            background: #48bb78;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .folder-add-sub:hover {
+            background: #38a169;
+        }
+
+        .folder-delete {
+            background: #f56565;
+        }
+
+        .folder-delete:hover {
+            background: #e53e3e;
+        }
+
+        .subfolders {
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .subfolders.collapsed {
+            max-height: 0;
+            opacity: 0;
+        }
+
+        .subfolders.expanded {
+            max-height: 1000px;
+            opacity: 1;
+        }
+
+        .add-folder-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(45deg, #48bb78, #38a169);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+        }
+
+        .add-folder-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(72, 187, 120, 0.4);
+        }
+
+        .priority-section {
+            margin-top: 20px;
+        }
+
+        .priority-filter {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .priority-btn {
+            padding: 6px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .priority-btn:hover, .priority-btn.active {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            padding: 30px;
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .header-title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2d3748;
+            flex: 1;
+        }
+
+        .add-note-btn {
+            padding: 12px 24px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .add-note-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .notes-grid {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            align-content: start;
+        }
+
+        .note-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .note-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+        }
+
+        .note-card.priority-daily::before {
+            background: linear-gradient(45deg, #f56565, #e53e3e);
+        }
+
+        .note-card.priority-3days::before {
+            background: linear-gradient(45deg, #ed8936, #dd6b20);
+        }
+
+        .note-card.priority-7days::before {
+            background: linear-gradient(45deg, #ecc94b, #d69e2e);
+        }
+
+        .note-card.priority-13days::before {
+            background: linear-gradient(45deg, #48bb78, #38a169);
+        }
+
+        .note-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            border-color: #667eea;
+        }
+
+        .note-priority-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .priority-daily {
+            background: #fed7d7;
+            color: #c53030;
+        }
+
+        .priority-3days {
+            background: #feebc8;
+            color: #c05621;
+        }
+
+        .priority-7days {
+            background: #faf089;
+            color: #975a16;
+        }
+
+        .priority-13days {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .note-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 10px;
+            word-wrap: break-word;
+            padding-right: 60px;
+        }
+
+        .note-preview {
+            color: #718096;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 15px;
+            max-height: 80px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+        }
+
+        .note-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #a0aec0;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 10px;
+        }
+
+        .note-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            width: 28px;
+            height: 28px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 12px;
+        }
+
+        .edit-btn {
+            background: #48bb78;
+            color: white;
+        }
+
+        .edit-btn:hover {
+            background: #38a169;
+            transform: scale(1.1);
+        }
+
+        .delete-btn {
+            background: #f56565;
+            color: white;
+        }
+
+        .delete-btn:hover {
+            background: #e53e3e;
+            transform: scale(1.1);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2d3748;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #718096;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            background: #f7fafc;
+            color: #2d3748;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            flex: 1;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 15px;
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            margin-top: 8px;
+        }
+
+        .toolbar-btn {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s ease;
+            min-width: 40px;
+            justify-content: center;
+        }
+
+        .toolbar-btn:hover {
+            background: #edf2f7;
+            border-color: #a0aec0;
+        }
+
+        .toolbar-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .toolbar-separator {
+            width: 1px;
+            background: #cbd5e0;
+            margin: 0 5px;
+        }
+
+        .color-picker, .size-picker {
+            width: 35px;
+            height: 35px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            cursor: pointer;
+            padding: 2px;
+        }
+
+        .editor-container {
+            position: relative;
+        }
+
+        .form-editor {
+            width: 100%;
+            min-height: 300px;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .form-editor:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            margin-top: 30px;
+        }
+
+        .btn-secondary {
+            padding: 12px 24px;
+            background: #e2e8f0;
+            color: #4a5568;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+
+        .btn-primary {
+            padding: 12px 24px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #718096;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #4a5568;
+        }
+
+        .empty-state-text {
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                margin: 10px;
+                border-radius: 15px;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 20px 15px;
+            }
+
+            .header {
+                padding: 20px;
+                flex-direction: column;
+                align-items: stretch;
+                text-align: center;
+            }
+
+            .notes-grid {
+                padding: 20px 15px;
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+                margin: 20px;
+            }
+
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+
+            .toolbar {
+                gap: 4px;
+                padding: 10px;
+            }
+
+            .toolbar-btn {
+                padding: 6px 8px;
+                font-size: 12px;
+                min-width: 35px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo">📝 NoteCraft</div>
+            
+            <div class="search-container">
+                <input type="text" class="search-input" placeholder="Search notes..." id="searchInput">
+                <span class="search-icon">🔍</span>
+            </div>
+            
+            <div class="folder-section">
+                <div class="section-title">Folders</div>
+                <div class="folder-item active" data-folder="all">
+                    <span class="folder-icon">📁</span>
+                    <span class="folder-name">All Notes</span>
+                </div>
+                <div id="folderList"></div>
+                <button class="add-folder-btn" onclick="addFolder()">+ New Folder</button>
+            </div>
+
+            <div class="priority-section">
+                <div class="section-title">Review Priority</div>
+                <div class="priority-filter">
+                    <button class="priority-btn active" data-priority="all">All</button>
+                    <button class="priority-btn" data-priority="daily">Daily</button>
+                    <button class="priority-btn" data-priority="3days">3 Days</button>
+                    <button class="priority-btn" data-priority="7days">7 Days</button>
+                    <button class="priority-btn" data-priority="13days">13 Days</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1 class="header-title" id="currentFolderTitle">All Notes</h1>
+                <button class="add-note-btn" onclick="openNoteModal()">+ New Note</button>
+            </div>
+            
+            <div class="notes-grid" id="notesGrid">
+                <!-- Notes will be displayed here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Note Modal -->
+    <div class="modal" id="noteModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Create New Note</h2>
+                <button class="close-btn" onclick="closeNoteModal()">&times;</button>
+            </div>
+            
+            <form id="noteForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Title</label>
+                        <input type="text" class="form-input" id="noteTitle" placeholder="Enter note title..." required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Folder</label>
+                        <select class="form-select" id="noteFolder" required>
+                            <option value="">Select a folder</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Review Priority</label>
+                        <select class="form-select" id="notePriority">
+                            <option value="">No Priority</option>
+                            <option value="daily">Daily Review</option>
+                            <option value="3days">Review after 3 Days</option>
+                            <option value="7days">Review after 7 Days</option>
+                            <option value="13days">Review after 13 Days</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Content</label>
+                    <div class="editor-container">
+                        <div class="toolbar">
+                            <button type="button" class="toolbar-btn" onclick="formatText('bold')" title="Bold"><b>B</b></button>
+                            <button type="button" class="toolbar-btn" onclick="formatText('italic')" title="Italic"><i>I</i></button>
+                            <button type="button" class="toolbar-btn" onclick="formatText('underline')" title="Underline"><u>U</u></button>
+                            <div class="toolbar-separator"></div>
+                            <input type="color" class="color-picker" id="textColor" title="Text Color" value="#000000" onchange="formatColor()">
+                            <input type="color" class="color-picker" id="highlightColor" title="Highlight Color" value="#ffff00" onchange="formatHighlight()">
+                            <div class="toolbar-separator"></div>
+                            <select class="size-picker" id="fontSize" onchange="formatSize()" title="Font Size">
+                                <option value="12px">12</option>
+                                <option value="14px">14</option>
+                                <option value="16px" selected>16</option>
+                                <option value="18px">18</option>
+                                <option value="20px">20</option>
+                                <option value="24px">24</option>
+                                <option value="32px">32</option>
+                            </select>
+                            <div class="toolbar-separator"></div>
+                            <button type="button" class="toolbar-btn" onclick="formatText('justifyLeft')" title="Align Left">⬅️</button>
+                            <button type="button" class="toolbar-btn" onclick="formatText('justifyCenter')" title="Center">↔️</button>
+                            <button type="button" class="toolbar-btn" onclick="formatText('justifyRight')" title="Align Right">➡️</button>
+                        </div>
+                        <div class="form-editor" id="noteContent" contenteditable="true" placeholder="Write your note here..."></div>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeNoteModal()">Cancel</button>
+                    <button type="submit" class="btn-primary" id="saveBtn">Save Note</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Application state
+        let currentEditId = null;
+        let currentFolder = 'all';
+        let currentPriorityFilter = 'all';
+        
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            loadNotes();
+            loadFolders();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Search functionality
+            document.getElementById('searchInput').addEventListener('input', function(e) {
+                searchNotes(e.target.value);
+            });
+
+            // Priority filter buttons
+            document.querySelectorAll('.priority-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.priority-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentPriorityFilter = this.dataset.priority;
+                    loadNotes();
+                });
+            });
+
+            // Note form submission
+            document.getElementById('noteForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveNote();
+            });
+
+            // Close modal on backdrop click
+            document.getElementById('noteModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeNoteModal();
+                }
+            });
+
+            // Rich text editor placeholder
+            const editor = document.getElementById('noteContent');
+            editor.addEventListener('focus', function() {
+                if (this.innerHTML === '' || this.innerHTML === '<div><br></div>') {
+                    this.innerHTML = '';
+                }
+            });
+
+            editor.addEventListener('blur', function() {
+                if (this.innerHTML === '' || this.innerHTML === '<div><br></div>') {
+                    this.innerHTML = '';
+                }
+            });
+        }
+
+        function getStorageData() {
+            const notes = JSON.parse(localStorage.getItem('notes') || '[]');
+            const folders = JSON.parse(localStorage.getItem('folders') || '["Personal", "Work", "Ideas"]');
+            const folderStructure = JSON.parse(localStorage.getItem('folderStructure') || '{}');
+            const collapsedFolders = JSON.parse(localStorage.getItem('collapsedFolders') || '[]');
+            return { notes, folders, folderStructure, collapsedFolders };
+        }
+
+        function saveToStorage(notes, folders, folderStructure, collapsedFolders) {
+            localStorage.setItem('notes', JSON.stringify(notes));
+            localStorage.setItem('folders', JSON.stringify(folders));
+            localStorage.setItem('folderStructure', JSON.stringify(folderStructure || {}));
+            localStorage.setItem('collapsedFolders', JSON.stringify(collapsedFolders || []));
+        }
+
+        function generateId() {
+            return Date.now().toString() + Math.random().toString(36).substr(2, 9);
+        }
+
+        function formatDate(timestamp) {
+            return new Date(timestamp).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function loadFolders() {
+            const { folders, folderStructure, collapsedFolders } = getStorageData();
+            const folderList = document.getElementById('folderList');
+            const folderSelect = document.getElementById('noteFolder');
+            
+            // Clear existing folders
+            folderList.innerHTML = '';
+            folderSelect.innerHTML = '<option value="">Select a folder</option>';
+            
+            // Create folder hierarchy
+            const rootFolders = folders.filter(folder => !getFolderParent(folder, folderStructure));
+            
+            rootFolders.forEach(folder => {
+                renderFolder(folder, folderList, folderSelect, folderStructure, collapsedFolders);
+            });
+        }
+
+        function getFolderParent(folderPath, folderStructure) {
+            for (const parent in folderStructure) {
+                if (folderStructure[parent].includes(folderPath)) {
+                    return parent;
+                }
+            }
+            return null;
+        }
+
+        function renderFolder(folderPath, container, selectElement, folderStructure, collapsedFolders, isSubfolder = false) {
+            const folderElement = document.createElement('div');
+            const hasSubfolders = folderStructure[folderPath] && folderStructure[folderPath].length > 0;
+            const isCollapsed = collapsedFolders.includes(folderPath);
+            const folderName = folderPath.split('/').pop();
+            
+            folderElement.className = `folder-item${isSubfolder ? ' subfolder' : ''}`;
+            folderElement.dataset.folder = folderPath;
+            
+            folderElement.innerHTML = `
+                ${hasSubfolders ? 
+                    `<button class="folder-toggle ${isCollapsed ? 'collapsed' : ''}" onclick="toggleFolder('${folderPath}')">${isCollapsed ? '▶' : '▼'}</button>` : 
+                    '<span style="width: 20px;"></span>'
+                }
+                <span class="folder-icon">${isSubfolder ? '📁' : '📂'}</span>
+                <span class="folder-name">${folderName}</span>
+                <div class="folder-actions">
+                    <button class="folder-add-sub" onclick="addSubfolder('${folderPath}')" title="Add Subfolder">+</button>
+                    <button class="folder-delete" onclick="deleteFolder('${folderPath}')" title="Delete Folder">×</button>
+                </div>
+            `;
+            
+            folderElement.addEventListener('click', (e) => {
+                if (!e.target.classList.contains('folder-delete') && 
+                    !e.target.classList.contains('folder-add-sub') && 
+                    !e.target.classList.contains('folder-toggle')) {
+                    selectFolder(folderPath);
+                }
+            });
+            
+            container.appendChild(folderElement);
+            
+            // Add to select dropdown
+            const option = document.createElement('option');
+            option.value = folderPath;
+            option.textContent = folderPath.replace(/\//g, ' / ');
+            selectElement.appendChild(option);
+            
+            // Render subfolders
+            if (hasSubfolders) {
+                const subfoldersContainer = document.createElement('div');
+                subfoldersContainer.className = `subfolders ${isCollapsed ? 'collapsed' : 'expanded'}`;
+                subfoldersContainer.dataset.parent = folderPath;
+                
+                folderStructure[folderPath].forEach(subfolderPath => {
+                    renderFolder(subfolderPath, subfoldersContainer, selectElement, folderStructure, collapsedFolders, true);
+                });
+                
+                container.appendChild(subfoldersContainer);
+            }
+        }
+
+        function toggleFolder(folderPath) {
+            const { notes, folders, folderStructure, collapsedFolders } = getStorageData();
+            const index = collapsedFolders.indexOf(folderPath);
+            
+            if (index > -1) {
+                collapsedFolders.splice(index, 1);
+            } else {
+                collapsedFolders.push(folderPath);
+            }
+            
+            saveToStorage(notes, folders, folderStructure, collapsedFolders);
+            loadFolders();
+        }
+
+        function addFolder() {
+            const folderName = prompt('Enter folder name:');
+            if (folderName && folderName.trim()) {
+                const { notes, folders, folderStructure, collapsedFolders } = getStorageData();
+                const trimmedName = folderName.trim();
+                
+                if (!folders.includes(trimmedName)) {
+                    folders.push(trimmedName);
+                    saveToStorage(notes, folders, folderStructure, collapsedFolders);
+                    loadFolders();
+                } else {
+                    alert('Folder already exists!');
+                }
+            }
+        }
+
+        function addSubfolder(parentPath) {
+            const subfolderName = prompt(`Enter subfolder name for "${parentPath.split('/').pop()}"`);
+            if (subfolderName && subfolderName.trim()) {
+                const { notes, folders, folderStructure, collapsedFolders } = getStorageData();
+                const trimmedName = subfolderName.trim();
+                const newSubfolderPath = `${parentPath}/${trimmedName}`;
+                
+                if (!folders.includes(newSubfolderPath)) {
+                    folders.push(newSubfolderPath);
+                    
+                    // Initialize folder structure if needed
+                    if (!folderStructure[parentPath]) {
+                        folderStructure[parentPath] = [];
+                    }
+                    
+                    folderStructure[parentPath].push(newSubfolderPath);
+                    
+                    saveToStorage(notes, folders, folderStructure, collapsedFolders);
+                    loadFolders();
+                } else {
+                    alert('Subfolder already exists!');
+                }
+            }
+        }
+
+        function deleteFolder(folderPath) {
+            const folderName = folderPath.split('/').pop();
+            const { notes, folders, folderStructure, collapsedFolders } = getStorageData();
+            
+            // Check if folder has subfolders
+            const hasSubfolders = folderStructure[folderPath] && folderStructure[folderPath].length > 0;
+            const subfolderCount = hasSubfolders ? folderStructure[folderPath].length : 0;
+            
+            let confirmMessage = `Are you sure you want to delete the folder "${folderName}"?`;
+            if (hasSubfolders) {
+                confirmMessage += `\n\nThis folder contains ${subfolderCount} subfolder${subfolderCount > 1 ? 's' : ''} which will also be deleted.`;
+            }
+            confirmMessage += '\n\nNotes in this folder will remain but will need to be reassigned to other folders.';
+            
+            if (confirm(confirmMessage)) {
+                // Remove folder and all its subfolders
+                const foldersToDelete = [folderPath];
+                
+                // Collect all subfolders recursively
+                function collectSubfolders(path) {
+                    if (folderStructure[path]) {
+                        folderStructure[path].forEach(subPath => {
+                            foldersToDelete.push(subPath);
+                            collectSubfolders(subPath);
+                        });
+                    }
+                }
+                collectSubfolders(folderPath);
+                
+                // Remove folders from the folders array
+                const updatedFolders = folders.filter(f => !foldersToDelete.includes(f));
+                
+                // Clean up folder structure
+                const updatedFolderStructure = { ...folderStructure };
+                foldersToDelete.forEach(path => {
+                    delete updatedFolderStructure[path];
+                });
+                
+                // Remove from parent's subfolder list
+                const parentPath = getFolderParent(folderPath, folderStructure);
+                if (parentPath && updatedFolderStructure[parentPath]) {
+                    updatedFolderStructure[parentPath] = updatedFolderStructure[parentPath].filter(p => p !== folderPath);
+                    if (updatedFolderStructure[parentPath].length === 0) {
+                        delete updatedFolderStructure[parentPath];
+                    }
+                }
+                
+                // Remove from collapsed folders
+                const updatedCollapsedFolders = collapsedFolders.filter(f => !foldersToDelete.includes(f));
+                
+                saveToStorage(notes, updatedFolders, updatedFolderStructure, updatedCollapsedFolders);
+                
+                // If we're currently viewing the deleted folder, switch to "All Notes"
+                if (foldersToDelete.includes(currentFolder)) {
+                    selectFolder('all');
+                }
+                
+                loadFolders();
+            }
+        }
+
+        function selectFolder(folder) {
+            currentFolder = folder;
+            
+            // Update active folder in sidebar
+            document.querySelectorAll('.folder-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            if (folder === 'all') {
+                document.querySelector('[data-folder="all"]').classList.add('active');
+                document.getElementById('currentFolderTitle').textContent = 'All Notes';
+            } else {
+                const folderElement = document.querySelector(`[data-folder="${folder}"]`);
+                if (folderElement) {
+                    folderElement.classList.add('active');
+                }
+                // Display folder path with breadcrumbs
+                const displayName = folder.replace(/\//g, ' / ');
+                document.getElementById('currentFolderTitle').textContent = displayName;
+            }
+            
+            loadNotes();
+        }
+
+        function loadNotes() {
+            const { notes } = getStorageData();
+            const notesGrid = document.getElementById('notesGrid');
+            
+            // Filter notes by current folder
+            let filteredNotes = notes;
+            if (currentFolder !== 'all') {
+                filteredNotes = notes.filter(note => note.folder === currentFolder);
+            }
+
+            // Filter by priority if selected
+            if (currentPriorityFilter !== 'all') {
+                filteredNotes = filteredNotes.filter(note => note.priority === currentPriorityFilter);
+            }
+            
+            if (filteredNotes.length === 0) {
+                const emptyMessage = currentPriorityFilter !== 'all' 
+                    ? `No notes with ${currentPriorityFilter} priority`
+                    : 'No notes yet';
+                notesGrid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📝</div>
+                        <div class="empty-state-title">${emptyMessage}</div>
+                        <div class="empty-state-text">Create your first note to get started!</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Sort notes by last modified (newest first)
+            filteredNotes.sort((a, b) => b.lastModified - a.lastModified);
+            
+            notesGrid.innerHTML = filteredNotes.map(note => {
+                const priorityClass = note.priority ? `priority-${note.priority}` : '';
+                const priorityBadge = note.priority ? 
+                    `<div class="note-priority-badge priority-${note.priority}">${getPriorityLabel(note.priority)}</div>` : '';
+                
+                return `
+                    <div class="note-card ${priorityClass}" onclick="editNote('${note.id}')">
+                        ${priorityBadge}
+                        <div class="note-title">${escapeHtml(note.title)}</div>
+                        <div class="note-preview">${getPlainTextPreview(note.content)}</div>
+                        <div class="note-meta">
+                            <span>${formatDate(note.lastModified)}</span>
+                            <div class="note-actions" onclick="event.stopPropagation()">
+                                <button class="action-btn edit-btn" onclick="editNote('${note.id}')" title="Edit">✏️</button>
+                                <button class="action-btn delete-btn" onclick="deleteNote('${note.id}')" title="Delete">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getPriorityLabel(priority) {
+            const labels = {
+                'daily': 'Daily',
+                '3days': '3 Days',
+                '7days': '7 Days',
+                '13days': '13 Days'
+            };
+            return labels[priority] || '';
+        }
+
+        function getPlainTextPreview(htmlContent) {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = htmlContent;
+            const plainText = tempDiv.textContent || tempDiv.innerText || '';
+            return escapeHtml(plainText.substring(0, 150)) + (plainText.length > 150 ? '...' : '');
+        }
+
+        function searchNotes(query) {
+            const { notes } = getStorageData();
+            const notesGrid = document.getElementById('notesGrid');
+            
+            if (!query.trim()) {
+                loadNotes();
+                return;
+            }
+            
+            const searchResults = notes.filter(note => {
+                const plainContent = getPlainTextPreview(note.content);
+                return note.title.toLowerCase().includes(query.toLowerCase()) ||
+                       plainContent.toLowerCase().includes(query.toLowerCase()) ||
+                       note.folder.toLowerCase().includes(query.toLowerCase());
+            });
+            
+            if (searchResults.length === 0) {
+                notesGrid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔍</div>
+                        <div class="empty-state-title">No results found</div>
+                        <div class="empty-state-text">Try searching with different keywords</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            searchResults.sort((a, b) => b.lastModified - a.lastModified);
+            
+            notesGrid.innerHTML = searchResults.map(note => {
+                const priorityClass = note.priority ? `priority-${note.priority}` : '';
+                const priorityBadge = note.priority ? 
+                    `<div class="note-priority-badge priority-${note.priority}">${getPriorityLabel(note.priority)}</div>` : '';
+                
+                return `
+                    <div class="note-card ${priorityClass}" onclick="editNote('${note.id}')">
+                        ${priorityBadge}
+                        <div class="note-title">${escapeHtml(note.title)}</div>
+                        <div class="note-preview">${getPlainTextPreview(note.content)}</div>
+                        <div class="note-meta">
+                            <span>${formatDate(note.lastModified)} • ${note.folder}</span>
+                            <div class="note-actions" onclick="event.stopPropagation()">
+                                <button class="action-btn edit-btn" onclick="editNote('${note.id}')" title="Edit">✏️</button>
+                                <button class="action-btn delete-btn" onclick="deleteNote('${note.id}')" title="Delete">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Rich text formatting functions
+        function formatText(command) {
+            document.execCommand(command, false, null);
+            document.getElementById('noteContent').focus();
+        }
+
+        function formatColor() {
+            const color = document.getElementById('textColor').value;
+            document.execCommand('foreColor', false, color);
+            document.getElementById('noteContent').focus();
+        }
+
+        function formatHighlight() {
+            const color = document.getElementById('highlightColor').value;
+            document.execCommand('hiliteColor', false, color);
+            document.getElementById('noteContent').focus();
+        }
+
+        function formatSize() {
+            const size = document.getElementById('fontSize').value;
+            document.execCommand('fontSize', false, '7');
+            
+            const selection = window.getSelection();
+            if (selection.rangeCount > 0) {
+                const range = selection.getRangeAt(0);
+                const span = document.createElement('span');
+                span.style.fontSize = size;
+                try {
+                    range.surroundContents(span);
+                } catch (e) {
+                    span.appendChild(range.extractContents());
+                    range.insertNode(span);
+                }
+            }
+            document.getElementById('noteContent').focus();
+        }
+
+        function openNoteModal(noteId = null) {
+            const modal = document.getElementById('noteModal');
+            const form = document.getElementById('noteForm');
+            const title = document.getElementById('modalTitle');
+            const editor = document.getElementById('noteContent');
+            
+            // Reset form
+            form.reset();
+            editor.innerHTML = '';
+            currentEditId = noteId;
+            
+            if (noteId) {
+                // Edit existing note
+                const { notes } = getStorageData();
+                const note = notes.find(n => n.id === noteId);
+                
+                if (note) {
+                    title.textContent = 'Edit Note';
+                    document.getElementById('noteTitle').value = note.title;
+                    document.getElementById('noteFolder').value = note.folder;
+                    document.getElementById('notePriority').value = note.priority || '';
+                    editor.innerHTML = note.content;
+                    document.getElementById('saveBtn').textContent = 'Update Note';
+                }
+            } else {
+                // Create new note
+                title.textContent = 'Create New Note';
+                document.getElementById('saveBtn').textContent = 'Save Note';
+                
+                // Pre-select current folder if not "all"
+                if (currentFolder !== 'all') {
+                    document.getElementById('noteFolder').value = currentFolder;
+                }
+            }
+            
+            modal.style.display = 'block';
+            document.getElementById('noteTitle').focus();
+        }
+
+        function closeNoteModal() {
+            document.getElementById('noteModal').style.display = 'none';
+            currentEditId = null;
+        }
+
+        function saveNote() {
+            const title = document.getElementById('noteTitle').value.trim();
+            const folder = document.getElementById('noteFolder').value;
+            const priority = document.getElementById('notePriority').value;
+            const content = document.getElementById('noteContent').innerHTML;
+            
+            if (!title || !folder) {
+                alert('Please fill in title and select a folder!');
+                return;
+            }
+            
+            const { notes, folders } = getStorageData();
+            const now = Date.now();
+            
+            if (currentEditId) {
+                // Update existing note
+                const noteIndex = notes.findIndex(n => n.id === currentEditId);
+                if (noteIndex !== -1) {
+                    notes[noteIndex] = {
+                        ...notes[noteIndex],
+                        title,
+                        folder,
+                        priority,
+                        content,
+                        lastModified: now
+                    };
+                }
+            } else {
+                // Create new note
+                const newNote = {
+                    id: generateId(),
+                    title,
+                    folder,
+                    priority,
+                    content,
+                    created: now,
+                    lastModified: now
+                };
+                notes.unshift(newNote);
+            }
+            
+            saveToStorage(notes, folders);
+            closeNoteModal();
+            loadNotes();
+        }
+
+        function editNote(noteId) {
+            openNoteModal(noteId);
+        }
+
+        function deleteNote(noteId) {
+            if (confirm('Are you sure you want to delete this note?')) {
+                const { notes, folders } = getStorageData();
+                const filteredNotes = notes.filter(n => n.id !== noteId);
+                saveToStorage(filteredNotes, folders);
+                loadNotes();
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
